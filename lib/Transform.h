@@ -13,7 +13,8 @@ class Transform {
                     : it_begin_(begin), it_end_(end), predicate_(predicate) {}
 
                 auto operator*() { 
-                    return predicate_(*it_begin_); 
+                    auto&& value = *it_begin_;
+                    return predicate_(value); 
                 }
 
                 TransformIterator& operator++() { 
