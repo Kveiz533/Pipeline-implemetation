@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
     | Split("\n ,.;")
     | Transform([](std::string token) {
       std::transform(token.begin(), token.end(), token.begin(),
-                     [](unsigned char c) { return std::tolower(c); });
+                     [](char c) { return std::tolower(c); });
       return token;})
     | AggregateByKey(
         0uz, 
@@ -32,13 +32,5 @@ int main(int argc, char **argv) {
     | Transform([](const std::pair<std::string, size_t>& stat) { return std::format("{} - {} \n", stat.first, stat.second);})
     | Out(std::cout);
 
-  // std::vector<std::stringstream> files(1);
-  // files[0] << "1,,,2 3 4 5";
-  // auto result = AsDataFlow(files) | Split(",") | AsVector();
-
-  // for (auto elem: result) {
-  //   std::cout << '"' << elem << '"' << std::endl;
-  // }
-  
   return 0;
 }
