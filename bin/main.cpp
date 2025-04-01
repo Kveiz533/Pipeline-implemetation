@@ -21,10 +21,10 @@ int main(int argc, char **argv) {
     | OpenFiles()
     | Split("\n ,.;")
     | Transform(
-      [](std::string& token) {
-      std::transform(token.begin(), token.end(), token.begin(),
-                     [](char c) { return std::tolower(c); });
-      return token;})
+      [](std::string& token) { 
+        std::transform(token.begin(), token.end(), token.begin(), [](char c){return std::tolower(c);});
+        return token;
+    })
     | AggregateByKey(
         0uz, 
         [](const std::string&, size_t& count) { ++count;},
