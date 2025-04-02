@@ -1,20 +1,20 @@
 #pragma once
 
 
-template <typename It>
+template <typename Iter>
 class IteratorRange {
-    public:
-        IteratorRange(It begin, It end) : it_begin_(begin), it_end_(end) {}
-        
-        It begin() const {
-            return it_begin_;
-        }
-        
-        It end() const { 
-            return it_end_;
-        }
-        
-    private:
-        It it_begin_;
-        It it_end_;
+public:
+    IteratorRange(Iter begin, Iter end) : it_begin_(begin), it_end_(end) {}
+    
+    Iter begin() const {
+        return it_begin_;
+    }
+    
+    Iter end() const { 
+        return it_end_;
+    }
+    
+private:
+    Iter it_begin_;
+    Iter it_end_;
 };

@@ -14,9 +14,12 @@
 #include "Transform.h"
 #include "Write.h"
 
+template <typename Range, typename Adapter>
+concept IsFunctor = requires(Range&& range, Adapter&& adapter) {
+    adapter(range);
+};
 
 template <typename Range, typename Adapter>
-requires requires(Range&& value, Adapter&& right_adapter) { right_adapter(value); }
-auto operator|(Range&& range, Adapter&& adapter) {
-    return std::forward<Adapter>(adapter)(std::forward<Range>(range));
+auto operator|(Range&& range, Adapter&& adapter) requires IsFunctor<Range, Adapter> {
+    return adapter(range);
 }

@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
   
   bool recursive = false;
   Dir(argv[1], recursive) 
-  | Filter([](const std::filesystem::path& p){ return p.extension() == ".txt"; })
+  | Filter([](std::filesystem::path& p){ return p.extension() == ".txt"; })
   | OpenFiles()
   | Split("\n ,.;")
   | Transform(

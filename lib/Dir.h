@@ -1,56 +1,67 @@
 #pragma once
 
-#include <expected>
 #include <filesystem>
 #include <variant>
-#include <filesystem>
-
-
 
 class Dir {
+public:
+    class DirIterator {
     public:
-        class DirIterator {
-            public:
-                DirIterator(auto it) : it_(it) {}
-                
-                auto operator*() const {
-                    return std::visit([](auto&& it) -> auto { return *it; }, it_);
-                }
-                
-                DirIterator& operator++() {
-                    std::visit([](auto&& it) { ++it; }, it_);
-                    return *this;
-                }
-                
-                bool operator!=(const DirIterator& other) const {
-                    return it_ != other.it_;
-                }
-                
-            private:
-                std::variant<std::filesystem::directory_iterator, std::filesystem::recursive_directory_iterator> it_{};
-        };
+        DirIterator(auto begin, auto end) : it_begin_(begin), it_end_(end) {
+            updatePath(); 
+        }
 
-        Dir(const char* path, bool recursive = false) 
-        : recursive_(recursive) {
-            if (recursive) {
-                it_.emplace<1>(std::filesystem::recursive_directory_iterator(path));
-            } else {
-                it_.emplace<0>(std::filesystem::directory_iterator(path));
-            }
+        std::filesystem::path& operator*() const {
+            return path_; 
         }
-    
-        DirIterator begin() {
-            return DirIterator(it_);
+
+        DirIterator& operator++() {
+            std::visit([this](auto& iterator) { ++iterator; }, it_begin_);
+            updatePath(); 
+            return *this;
         }
-    
-        DirIterator end() {
-            if (recursive_) {
-                return DirIterator(std::filesystem::recursive_directory_iterator{});
-            }
-            return DirIterator(std::filesystem::directory_iterator{});
+
+        bool operator!=(const DirIterator& other) const {
+            return it_begin_ != other.it_begin_;
         }
-    
+
     private:
-        std::variant<std::filesystem::directory_iterator, std::filesystem::recursive_directory_iterator> it_;
-        bool recursive_;
+        void updatePath() {
+            std::visit([this](auto& iterator) {
+                if (it_begin_ != it_end_) {
+                    path_ = iterator->path(); 
+                } else {
+                    path_.clear(); 
+                }
+            }, it_begin_);
+        }
+
+        std::variant<std::filesystem::directory_iterator, std::filesystem::recursive_directory_iterator> it_begin_;
+        std::variant<std::filesystem::directory_iterator, std::filesystem::recursive_directory_iterator> it_end_;
+        mutable std::filesystem::path path_;
+    };
+
+    Dir(const char* path, bool recursive)
+        : recursive_(recursive) {
+        if (recursive) {
+            it_begin_ = std::filesystem::recursive_directory_iterator(path);
+            it_end_ = std::filesystem::recursive_directory_iterator{};
+        } else {
+            it_begin_ = std::filesystem::directory_iterator(path);
+            it_end_ = std::filesystem::directory_iterator{}; 
+        }
+    }
+
+    DirIterator begin() {
+        return DirIterator(it_begin_, it_end_);
+    }
+
+    DirIterator end() {
+        return DirIterator(it_end_, it_end_); 
+    }
+
+private:
+    std::variant<std::filesystem::directory_iterator, std::filesystem::recursive_directory_iterator> it_begin_;
+    std::variant<std::filesystem::directory_iterator, std::filesystem::recursive_directory_iterator> it_end_;
+    bool recursive_;
 };

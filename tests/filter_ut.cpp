@@ -68,10 +68,10 @@ TEST(FilterTest, SimpleFilterFileTest) {
     
     Dir("../../tests/Tests", true) 
         | Filter([](const auto& entry) { 
-            return entry.path().extension() == ".txt";
+            return entry.extension() == ".txt";
         })
         | Transform([](const auto& entry) { 
-            return entry.path().filename().string();
+            return  entry.filename().string();
         })
         | Write(current[0], ' '); 
 

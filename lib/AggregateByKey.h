@@ -6,21 +6,23 @@
 #include <vector>
 
 
-template <typename DefaultValue, typename Aggregator, typename KeyExtractor>
+template <typename DefaultValue, typename Aggregator, typename KeyExtr>
 class AggregateByKey {
 public:
-    AggregateByKey(DefaultValue initial_value, Aggregator aggregator, KeyExtractor key_extractor)
-        : initial_value_(initial_value), aggregator_(aggregator), key_extractor_(key_extractor) {}
+    AggregateByKey(DefaultValue initial_value, Aggregator aggregator, KeyExtr key_extr)
+        : initial_value_(initial_value),
+         aggregator_(aggregator),
+         key_extr_(key_extr) {}
 
     template <typename Range>
     auto operator()(Range&& range) const {
-        using KeyType = decltype(key_extractor_(*range.begin()));
+        using KeyType = decltype(key_extr_(*range.begin()));
 
         std::unordered_map<KeyType, size_t> index_map;
         std::vector<std::pair<KeyType, DefaultValue>> result;
 
         for (const auto& elem : range) {
-            KeyType key = key_extractor_(elem);
+            KeyType key = key_extr_(elem);
         
             if (index_map.find(key) == index_map.end()) {
                 index_map[key] = result.size();
@@ -36,5 +38,5 @@ public:
 private:
     DefaultValue initial_value_;
     Aggregator aggregator_;
-    KeyExtractor key_extractor_;
+    KeyExtr key_extr_;
 };

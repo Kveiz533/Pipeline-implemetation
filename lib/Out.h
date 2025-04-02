@@ -2,7 +2,6 @@
 
 #include <expected>
 #include <iostream>
-#include <utility>
 
 
 class Out {
@@ -10,12 +9,12 @@ class Out {
         Out(std::ostream& os) : os_(os) {}
 
         template <typename Range>
-        auto operator()(Range&& range) const {
+        auto operator()(Range&& range) {
             for (auto elem: range) {
                 os_ << elem;
             }
 
-            return std::forward<Range>(range);
+            return range;
         }
         
     private:

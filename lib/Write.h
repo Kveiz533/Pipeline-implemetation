@@ -3,7 +3,6 @@
 
 #include <expected>
 #include <iostream>
-#include <utility>
 
 
 class Write {
@@ -12,11 +11,11 @@ class Write {
             : os_(os), delimiter_(delimiter) {}
     
         template <typename Range>
-        auto operator()(Range&& range) const {
+        auto operator()(Range&& range) {
             for (const auto& elem : range) {
                 os_ << elem << delimiter_;
             }
-            return std::forward<Range>(range);
+            return range;
         }
     
     private:

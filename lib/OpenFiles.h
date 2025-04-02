@@ -41,7 +41,7 @@ class OpenFiles {
                 if (!(it_begin_ != it_end_)) {
                     return;
                 }
-                current_stream_ = std::make_shared<std::ifstream>((*it_begin_).path());
+                current_stream_ = std::make_shared<std::ifstream>((*it_begin_));
                 if (!current_stream_->is_open()) {
                     current_stream_.reset();
                     ++it_begin_;

@@ -13,7 +13,7 @@ class Split {
         class SplitIterator {
         public:
             SplitIterator(Iter file_begin, Iter file_end, const std::string& delimiters)
-                : file_it_(file_begin), file_end_(file_end), delimiters_(delimiters), just_initialized(true) {}
+                : file_it_(file_begin), file_end_(file_end), delimiters_(delimiters), just_initialized(true), current_stream_(nullptr) {}
     
             auto operator*() {
                 if (just_initialized) {
@@ -101,8 +101,8 @@ class Split {
             Iter file_end_;
             std::string delimiters_;
             std::string current_word_;
-            std::istream* current_stream_ = nullptr;
-            bool just_initialized = false;
+            std::istream* current_stream_;
+            bool just_initialized;
         };
     
         Split(const std::string& delimiters) : delimiters_(delimiters) {}

@@ -23,7 +23,7 @@ class Transform {
                 }
 
                 bool operator!=(const TransformIterator& other) const {
-                    return (it_begin_ != other.it_begin_);
+                    return it_begin_ != other.it_begin_;
                 }
 
             private:

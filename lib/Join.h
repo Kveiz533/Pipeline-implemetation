@@ -1,12 +1,9 @@
 #pragma once
 
-
 #include <expected>
 #include <optional>
-#include <utility>
 #include <unordered_map>
 #include <vector>
-
 
 
 template <typename Key, typename Value>
@@ -28,28 +25,28 @@ struct JoinResult {
     bool operator==(const JoinResult& other) const = default;
 };
 
-template <typename RightRange, typename LeftKeyExtractor, typename RightKeyExtractor>
+template <typename RightRange, typename LeftKeyExtr, typename RightKeyExtr>
 class JoinWithExtractors {
 public:
-    JoinWithExtractors(RightRange right_range, LeftKeyExtractor left_extractor, RightKeyExtractor right_extractor)
-        : right_range_(std::forward<RightRange>(right_range)),
-          left_extractor_(std::forward<LeftKeyExtractor>(left_extractor)),
-          right_extractor_(std::forward<RightKeyExtractor>(right_extractor)) {}
+    JoinWithExtractors(RightRange right_range, LeftKeyExtr left_key_extr, RightKeyExtr right_key_extr)
+        : right_range_(right_range),
+        left_key_extr_(left_key_extr),
+        right_key_extr_(right_key_extr) {}
 
     template <typename LeftRange>
     auto operator()(LeftRange&& left_range) const {
         using LeftType = typename std::decay_t<decltype(*left_range.begin())>;
         using RightType = typename std::decay_t<decltype(*right_range_.begin())>;
         
-        std::unordered_multimap<decltype(left_extractor_(LeftType{})), RightType> right_map;
+        std::unordered_multimap<decltype(left_key_extr_(LeftType{})), RightType> right_map;
+        std::vector<JoinResult<LeftType, RightType>> result;
         
         for (const auto& elem : right_range_) {
-            right_map.emplace(right_extractor_(elem), elem);
+            right_map.emplace(right_key_extr_(elem), elem);
         }
 
-        std::vector<JoinResult<LeftType, RightType>> result;
         for (const auto& left_elem : left_range) {
-            auto key = left_extractor_(left_elem);
+            auto key = left_key_extr_(left_elem);
             auto [begin, end] = right_map.equal_range(key);
             if (begin == end) {
                 result.emplace_back(left_elem, std::nullopt);
@@ -64,27 +61,26 @@ public:
 
 private:
     RightRange right_range_;
-    LeftKeyExtractor left_extractor_;
-    RightKeyExtractor right_extractor_;
+    LeftKeyExtr left_key_extr_;
+    RightKeyExtr right_key_extr_;
 };
 
 template <typename RightRange>
-class JoinKV {
+class JoinWithoutExtractors {
 public:
-    JoinKV(RightRange right_range) : right_range_(std::forward<RightRange>(right_range)) {}
+    JoinWithoutExtractors(RightRange right_range) : right_range_(right_range) {}
 
     template <typename LeftRange>
     auto operator()(LeftRange&& left_range) const {
-        using LeftType = typename std::decay_t<decltype(*left_range.begin())>;
-        using RightType = typename std::decay_t<decltype(*right_range_.begin())>;
+        using LeftType = std::decay_t<decltype(*left_range.begin())>;
+        using RightType = std::decay_t<decltype(*right_range_.begin())>;
         
         std::unordered_multimap<typename LeftType::key_type, typename RightType::value_type> right_map;
+        std::vector<JoinResult<typename LeftType::value_type, typename RightType::value_type>> result;
         
         for (const auto& elem : right_range_) {
             right_map.emplace(elem.key, elem.value);
         }
-
-        std::vector<JoinResult<typename LeftType::value_type, typename RightType::value_type>> result;
         
         for (const auto& left_elem : left_range) {
             auto [begin, end] = right_map.equal_range(left_elem.key);
@@ -105,24 +101,20 @@ private:
 
 template <typename RightRange>
 auto Join(RightRange&& right_range) {
-    return JoinKV<RightRange>(std::forward<RightRange>(right_range));
+    return JoinWithoutExtractors<RightRange>(right_range);
 }
 
-template <typename RightRange, typename LeftKeyExtractor, typename RightKeyExtractor>
-auto Join(RightRange&& right_range, LeftKeyExtractor&& left_extractor, RightKeyExtractor&& right_extractor) {
-    return JoinWithExtractors<RightRange, LeftKeyExtractor, RightKeyExtractor>(
-        std::forward<RightRange>(right_range),
-        std::forward<LeftKeyExtractor>(left_extractor),
-        std::forward<RightKeyExtractor>(right_extractor)
-    );
+template <typename RightRange, typename LeftKeyExtr, typename RightKeyExtr>
+auto Join(RightRange&& right_range, LeftKeyExtr&& left_key_extr, RightKeyExtr&& right_key_extr) {
+    return JoinWithExtractors<RightRange, LeftKeyExtr, RightKeyExtr>(right_range, left_key_extr, right_key_extr);
 }
 
 template <typename LeftRange, typename RightRange>
-auto operator|(LeftRange&& left_range, JoinKV<RightRange>&& join) {
-    return join(std::forward<LeftRange>(left_range));
+auto operator|(LeftRange&& left_range, JoinWithoutExtractors<RightRange>&& join) {
+    return join(left_range);
 }
 
-template <typename LeftRange, typename RightRange, typename LKE, typename RKE>
-auto operator|(LeftRange&& left_range, JoinWithExtractors<RightRange, LKE, RKE>&& join) {
-    return join(std::forward<LeftRange>(left_range));
+template <typename LeftRange, typename RightRange, typename LeftKeyExtr, typename RightKeyExtr>
+auto operator|(LeftRange&& left_range, JoinWithExtractors<RightRange, LeftKeyExtr, RightKeyExtr>&& join) {
+    return join(left_range);
 }
