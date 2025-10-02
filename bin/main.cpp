@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <format>
 #include <iostream>
 
 #include <processing.h>
@@ -8,7 +10,7 @@
 */
 
 int main(int argc, char **argv) {
-  if(agrc != 2)
+  if(argc != 2)
     return 1;
   
 

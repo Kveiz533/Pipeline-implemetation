@@ -5,6 +5,8 @@ project(
     LANGUAGES CXX
 )
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS true)
+
 set(CMAKE_CXX_STANDARD 23)
 
 include_directories(lib)

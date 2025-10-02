@@ -64,3 +64,93 @@ TEST(SimpleTest, JoinComparators) {
         )
     );
 }
+
+
+TEST(JoinTest, BasicJoin) {
+    std::vector<KV<int, std::string>> left = {
+        {1, "Alice"},
+        {2, "Bob"},
+        {3, "Charlie"}
+    };
+    
+    std::vector<KV<int, std::string>> right = {
+        {1, "Engineer"},
+        {2, "Manager"},
+        {4, "Intern"}
+    };
+
+    auto result = AsDataFlow(left) 
+                | Join(AsDataFlow(right))
+                | AsVector();
+
+    std::sort(result.begin(), result.end(), 
+        [](const auto& a, const auto& b) { return a.base < b.base; });
+
+    EXPECT_THAT(result, ::testing::ElementsAre(
+        JoinResult<std::string, std::string>{"Alice", "Engineer"},
+        JoinResult<std::string, std::string>{"Bob", "Manager"},
+        JoinResult<std::string, std::string>{"Charlie", std::nullopt}
+    ));
+}
+
+
+TEST(JoinTest, MultipleMatches) {
+    std::vector<KV<int, std::string>> left = {
+        {1, "A"},
+        {1, "B"},
+        {2, "C"}
+    };
+    
+    std::vector<KV<int, std::string>> right = {
+        {1, "X"},
+        {1, "Y"},
+        {2, "Z"}
+    };
+
+    auto result = AsDataFlow(left) 
+                | Join(AsDataFlow(right))
+                | AsVector();
+
+    EXPECT_EQ(result.size(), 5);
+    
+    EXPECT_THAT(result, ::testing::Contains(JoinResult<std::string, std::string>{"A", "X"}));
+    EXPECT_THAT(result, ::testing::Contains(JoinResult<std::string, std::string>{"A", "Y"}));
+    EXPECT_THAT(result, ::testing::Contains(JoinResult<std::string, std::string>{"B", "X"}));
+}
+
+
+TEST(JoinTest, EmptyInput) {
+    std::vector<KV<int, std::string>> left;
+    std::vector<KV<int, std::string>> right = {
+        {1, "X"},
+        {2, "Y"}
+    };
+
+    auto result = AsDataFlow(left) 
+                | Join(AsDataFlow(right))
+                | AsVector();
+
+    EXPECT_TRUE(result.empty());
+}
+
+
+TEST(JoinTest, DifferentValueTypes) {
+    std::vector<KV<int, std::string>> left = {
+        {1, "Alice"},
+        {2, "Bob"}
+    };
+    
+    std::vector<KV<int, double>> right = {
+        {1, 100.5},
+        {3, 200.0}
+    };
+
+    auto result = AsDataFlow(left) 
+                | Join(AsDataFlow(right))
+                | AsVector();
+
+    EXPECT_THAT(result, ::testing::ElementsAre(
+        JoinResult<std::string, double>{"Alice", 100.5},
+        JoinResult<std::string, double>{"Bob", std::nullopt}
+    ));
+}

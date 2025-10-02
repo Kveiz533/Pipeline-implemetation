@@ -66,3 +66,65 @@ TEST(AggregateByKeyTest, AggregatingWithSeveralOutputsForEachKey) {
         )
     );
 }
+
+
+TEST(AggregateByKeyTest, ConcatenateStrings) {
+    std::vector<KV<int, std::string>> data = {
+        {1, "apple"},
+        {2, "banana"},
+        {1, "orange"},
+        {3, "grape"},
+        {2, "melon"}
+    };
+
+    auto result = AsDataFlow(data)
+                | AggregateByKey(
+                    std::string{},
+                    [](const auto& elem, std::string& acc) { 
+                        if (!acc.empty()) acc += ", ";
+                        acc += elem.value; 
+                    },
+                    [](const auto& elem) { return elem.key; }
+                  )
+                | AsVector();
+
+    std::sort(result.begin(), result.end());
+
+    EXPECT_THAT(result, ::testing::ElementsAre(
+        ::testing::Pair(1, "apple, orange"),
+        ::testing::Pair(2, "banana, melon"),
+        ::testing::Pair(3, "grape")
+    ));
+}
+
+
+struct Product {
+    std::string category;
+    double price;
+    int quantity;
+};
+
+
+TEST(AggregateByKeyTest, CustomTypeAggregation) {
+    std::vector<Product> products = {
+        {"electronics", 999.99, 2},
+        {"clothing", 49.99, 5},
+        {"electronics", 1299.99, 1},
+        {"clothing", 29.99, 10}
+    };
+
+    auto result = AsDataFlow(products)
+                | AggregateByKey(
+                    0.0,
+                    [](const Product& p, double& total) { 
+                        total += p.price * p.quantity; 
+                    },
+                    [](const Product& p) { return p.category; }
+                  )
+                | AsVector();
+
+    std::sort(result.begin(), result.end());
+
+    EXPECT_DOUBLE_EQ(result[0].second, 49.99*5 + 29.99*10);
+    EXPECT_DOUBLE_EQ(result[1].second, 999.99*2 + 1299.99*1); 
+}
